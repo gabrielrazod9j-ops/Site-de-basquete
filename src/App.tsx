@@ -1,7 +1,11 @@
 import { useEffect } from 'react'
 import { Outlet, ScrollRestoration, useLocation } from 'react-router'
 import Cabecalho from './components/Cabecalho'
+import ProgressoRolagem from './components/ProgressoRolagem'
 import Rodape from './components/Rodape'
+import ScoreTicker from './components/ScoreTicker'
+import VoltarAoTopo from './components/VoltarAoTopo'
+import { FavoritoProvider } from './hooks/useFavorito'
 
 export default function App() {
   const { pathname } = useLocation()
@@ -21,13 +25,18 @@ export default function App() {
   }, [pathname])
 
   return (
-    <div className="flex min-h-screen flex-col bg-court-900 font-sans text-slate-100">
-      <Cabecalho />
-      <main className="flex-grow">
-        <Outlet />
-      </main>
-      <Rodape />
-      <ScrollRestoration />
-    </div>
+    <FavoritoProvider>
+      <div className="flex min-h-screen flex-col bg-court-900 font-sans text-slate-100">
+        <ProgressoRolagem />
+        <ScoreTicker />
+        <Cabecalho />
+        <main className="flex-grow">
+          <Outlet />
+        </main>
+        <Rodape />
+        <VoltarAoTopo />
+        <ScrollRestoration />
+      </div>
+    </FavoritoProvider>
   )
 }

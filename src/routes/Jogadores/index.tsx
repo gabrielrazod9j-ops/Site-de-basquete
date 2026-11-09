@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { listaJogadores, type Jogador, type Posicao } from '../../lib/dados'
 import { useDebounce } from '../../hooks/useDebounce'
 import ModalLenda from '../../components/ModalLenda'
@@ -98,6 +99,16 @@ export default function Jogadores() {
   const [ordem, setOrdem] = useState<Ordem>('titulos')
   const termo = useDebounce(busca, 150)
   const [aberto, setAberto] = useState<Jogador | null>(null)
+
+  // Vindo da busca rápida (Ctrl+K): /jogadores?abrir=<id> abre direto a janela da lenda
+  const [params, setParams] = useSearchParams()
+  const abrirId = params.get('abrir')
+  useEffect(() => {
+    if (!abrirId) return
+    const j = listaJogadores.find((x) => String(x.id) === abrirId)
+    if (j) setAberto(j)
+    setParams({}, { replace: true })
+  }, [abrirId, setParams])
 
   const visiveis = useMemo(() => {
     const t = termo.trim().toLowerCase()

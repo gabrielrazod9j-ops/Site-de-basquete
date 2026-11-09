@@ -282,3 +282,46 @@ export const IconExternal = (p: IconProps) => (
     <path d="M17.500 14v4a1.500 1.500 0 0 1-1.500 1.500H6A1.500 1.500 0 0 1 4.500 18V8A1.500 1.500 0 0 1 6 6.500h4" />
   </Base>
 )
+
+export const IconDownload = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 3.500v11" />
+    <path d="m7.500 10.500 4.500 4.500 4.500-4.500" />
+    <path d="M4.500 17.500v1.200a1.800 1.800 0 0 0 1.800 1.800h11.400a1.800 1.800 0 0 0 1.800-1.800v-1.200" />
+  </Base>
+)
+
+export const IconVolume = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4 9.500v5h3.500l4.500 3.800V5.700L7.500 9.500H4Z" />
+    <path d="M15.500 9a4 4 0 0 1 0 6" />
+    <path d="M18 6.500a7.500 7.500 0 0 1 0 11" />
+  </Base>
+)
+
+export const IconVolumeOff = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4 9.500v5h3.500l4.500 3.800V5.700L7.500 9.500H4Z" />
+    <path d="m16 9.500 5 5M21 9.500l-5 5" />
+  </Base>
+)
+
+export const IconHeart = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 20.500s-8-4.700-8-10.800A4.700 4.700 0 0 1 12 6.800a4.700 4.700 0 0 1 8 2.900c0 6.100-8 10.800-8 10.800Z" />
+  </Base>
+)
+
+export const IconClock = (p: IconProps) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="8.500" />
+    <path d="M12 7.500V12l3 2" />
+  </Base>
+)
+
+export const IconCornerDownLeft = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M19.500 5v6.500a2 2 0 0 1-2 2H5" />
+    <path d="m9 9.500-4.500 4 4.500 4" />
+  </Base>
+)

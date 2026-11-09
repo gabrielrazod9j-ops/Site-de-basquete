@@ -307,3 +307,34 @@ export async function fetchNews(ligas: LigaNoticias[], limit = 15, signal?: Abor
   })
   return lista.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime())
 }
+
+/**
+ * Calendário de um time (jogos passados e futuros). `chave` é o id ou a sigla do time.
+ * No calendário o placar vem como objeto ({ displayValue }), por isso o tratamento extra.
+ */
+export async function fetchTeamSchedule(chave: string, signal?: AbortSignal): Promise<Game[]> {
+  const json = await getJson(`${SITE}/teams/${encodeURIComponent(chave.toLowerCase())}/schedule`, signal)
+  const placar = (s: Raw) => (s && typeof s === 'object' ? s.displayValue ?? s.value : s)
+  return ((json.events ?? []) as Raw[]).map((ev): Game => {
+    const comp = ev.competitions?.[0] ?? {}
+    const cs: Raw[] = comp.competitors ?? []
+    const lado = (c: Raw): TeamLite => {
+      const base = toTeamLite({ ...c, score: placar(c?.score) })
+      return { ...base, logo: base.logo || c?.team?.logos?.[0]?.href || '' }
+    }
+    const home = cs.find((c) => c.homeAway === 'home') ?? cs[0] ?? {}
+    const away = cs.find((c) => c.homeAway === 'away') ?? cs[1] ?? {}
+    const status = comp.status ?? ev.status ?? {}
+    return {
+      id: String(ev.id),
+      date: ev.date ?? comp.date,
+      state: status.type?.state ?? 'pre',
+      statusText: status.type?.shortDetail ?? '',
+      clock: status.displayClock,
+      period: status.period,
+      venue: comp.venue?.fullName,
+      home: lado(home),
+      away: lado(away),
+    }
+  })
+}

@@ -5,6 +5,15 @@ import GameCard, { GameCardSkeleton } from '../../components/GameCard'
 import { IconCalendar, IconChevronLeft, IconChevronRight, IconLive, IconRefresh } from '../../components/Icons'
 import { EmptyState, ErrorState, PageHeader } from '../../components/ui'
 
+/** % de vitórias a partir de um recorde como "30-10" */
+function aproveitamento(record?: string) {
+  const m = record?.match(/^(\d+)-(\d+)/)
+  if (!m) return 0.5
+  const v = Number(m[1])
+  const d = Number(m[2])
+  return v + d === 0 ? 0.5 : v / (v + d)
+}
+
 function addDias(d: Date, n: number) {
   const x = new Date(d)
   x.setDate(x.getDate() + n)
@@ -37,6 +46,14 @@ export default function Jogos() {
     () => (jogos ?? []).filter((g) => filtro === 'todos' || g.state === filtro),
     [jogos, filtro],
   )
+
+  // "Jogo da Noite": o duelo entre os dois times com melhor campanha entre os jogos que ainda não acabaram
+  const idNoite = useMemo(() => {
+    const candidatos = (jogos ?? []).filter((g) => g.state !== 'post')
+    if (candidatos.length < 2) return null // com um jogo só, destacar não faz sentido
+    const nota = (g: (typeof candidatos)[number]) => aproveitamento(g.home.record) + aproveitamento(g.away.record)
+    return candidatos.reduce((a, b) => (nota(b) > nota(a) ? b : a)).id
+  }, [jogos])
 
   const bruta = data.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })
   const dataExtenso = bruta.charAt(0).toUpperCase() + bruta.slice(1)
@@ -116,7 +133,7 @@ export default function Jogos() {
         ) : (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {lista.map((g) => (
-              <GameCard key={g.id} game={g} />
+              <GameCard key={g.id} game={g} noite={g.id === idNoite} />
             ))}
           </div>
         )}

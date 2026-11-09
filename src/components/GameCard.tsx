@@ -1,11 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Game, TeamLite } from '../lib/espn'
-import { IconPin, IconPlay, IconTv } from './Icons'
+import { IconClock, IconPin, IconPlay, IconStar, IconTv } from './Icons'
 import ModalJogo from './ModalJogo'
 import { TeamLogo } from './ui'
 
 function horario(iso: string) {
   return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+}
+
+function Contagem({ iso }: { iso: string }) {
+  const [agora, setAgora] = useState(() => Date.now())
+  useEffect(() => {
+    const t = window.setInterval(() => setAgora(Date.now()), 30_000)
+    return () => window.clearInterval(t)
+  }, [])
+  const min = Math.floor((new Date(iso).getTime() - agora) / 60_000)
+  if (min <= 0) return <span>Já vai começar</span>
+  const h = String(Math.floor(min / 60)).padStart(2, '0')
+  const m = String(min % 60).padStart(2, '0')
+  return <span>Começa em {h}h {m}m</span>
 }
 
 function Side({ team, state }: { team: TeamLite; state: Game['state'] }) {
@@ -26,7 +39,7 @@ function Side({ team, state }: { team: TeamLite; state: Game['state'] }) {
   )
 }
 
-export default function GameCard({ game }: { game: Game }) {
+export default function GameCard({ game, noite = false }: { game: Game; noite?: boolean }) {
   const live = game.state === 'in'
   const [aberto, setAberto] = useState(false)
   const clicavel = game.state === 'post'
@@ -40,8 +53,16 @@ export default function GameCard({ game }: { game: Game }) {
         onClick: () => setAberto(true),
         onKeyDown: (e: React.KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setAberto(true)),
       })}
-      className={`group card card-hover overflow-hidden p-5 ${clicavel ? 'cursor-pointer' : ''} ${live ? '!border-live/40 shadow-[0_0_40px_-12px_rgb(255_59_78/0.5)]' : ''}`}
+      className={`group card card-hover overflow-hidden p-5 ${clicavel ? 'cursor-pointer' : ''} ${live ? '!border-live/40 shadow-[0_0_40px_-12px_rgb(255_59_78/0.5)]' : ''} ${noite && !live ? '!border-gold-400/40 shadow-[0_0_44px_-14px_rgb(251_201_74/0.45)]' : ''}`}
     >
+      {noite && (
+        <div className="-mx-5 -mt-5 mb-4 flex items-center justify-between gap-2 border-b border-gold-400/20 bg-gradient-to-r from-gold-400/15 to-transparent px-5 py-2 text-[0.65rem] font-bold uppercase tracking-[0.18em] text-gold-300">
+          <span className="inline-flex items-center gap-1.5"><IconStar size={13} /> Jogo da Noite</span>
+          {game.state === 'pre' && (
+            <span className="inline-flex items-center gap-1.5 tabular-nums"><IconClock size={13} /><Contagem iso={game.date} /></span>
+          )}
+        </div>
+      )}
       <div className="flex items-center justify-between text-xs">
         {live ? (
           <span className="inline-flex items-center gap-2 rounded-full bg-live/15 px-3 py-1 font-bold uppercase tracking-widest text-live">

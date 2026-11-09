@@ -54,7 +54,7 @@ export default function Noticias() {
         eyebrow="Portal de notícias"
         title="Últimas do"
         highlight="basquete"
-        description="Manchetes da NBA, da WNBA e do basquete universitário, atualizadas automaticamente. Aproveite para conferir todas as Noticias Abaixo."
+        description="Manchetes da NBA, da WNBA e do basquete universitário, atualizadas automaticamente. As matérias são da ESPN e abrem em outra aba, em inglês."
       >
         <div className="relative">
           <IconSearch size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />

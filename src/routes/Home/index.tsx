@@ -8,6 +8,8 @@ import NoticiaCard, { NoticiaSkeleton } from '../../components/NoticiaCard'
 import GameCard, { GameCardSkeleton } from '../../components/GameCard'
 import BolaInterativa from '../../components/BolaInterativa'
 import { IconArrowRight, IconLive, IconNews, IconShield, IconTable, IconTrophy, IconUsers } from '../../components/Icons'
+import QuadraLinhas from '../../components/QuadraLinhas'
+import TimeDoCoracao from '../../components/TimeDoCoracao'
 import { Reveal, TeamLogo } from '../../components/ui'
 
 function Stat({ valor, sufixo = '', rotulo, start }: { valor: number; sufixo?: string; rotulo: string; start: boolean }) {
@@ -81,20 +83,8 @@ export default function Home() {
     <>
       {/* ───────────── HERO ───────────── */}
       <section className="court-bg relative -mt-[72px] overflow-hidden pt-[72px]">
-        {/* linhas de quadra decorativas */}
-        <svg
-          className="pointer-events-none absolute -right-40 top-10 hidden h-[620px] w-[620px] text-white/[0.06] lg:block"
-          viewBox="0 0 200 200"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="0.8"
-          aria-hidden="true"
-        >
-          <circle cx="100" cy="100" r="98" />
-          <circle cx="100" cy="100" r="34" />
-          <path d="M100 2v196M2 100h196" />
-          <path d="M20 28c28 20 40 46 40 72s-12 52-40 72M180 28c-28 20-40 46-40 72s12 52 40 72" />
-        </svg>
+        {/* linhas de quadra decorativas (meia quadra da NBA, bem sutil) */}
+        <QuadraLinhas className="pointer-events-none absolute -right-24 top-8 hidden h-[640px] w-auto rotate-[8deg] text-white/[0.09] lg:block" />
 
         <div className="container-page relative grid items-center gap-12 pb-24 pt-20 lg:grid-cols-[1.25fr_0.75fr] lg:pb-32 lg:pt-28">
           <div className="animate-fade-up">
@@ -133,6 +123,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <TimeDoCoracao />
 
       {/* ───────────── JOGOS DE HOJE ───────────── */}
       <section className="container-page pt-24">

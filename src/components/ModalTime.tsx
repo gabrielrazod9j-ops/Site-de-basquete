@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { useFavorito } from '../hooks/useFavorito'
+import { paraFavorito } from './TimeDoCoracao'
 import { useFetch } from '../hooks/useFetch'
 import { fetchRoster, type Player } from '../lib/espn'
 import type { Team } from '../lib/espn'
 import Modal from './Modal'
-import { IconRefresh, IconUsers } from './Icons'
+import { IconHeart, IconRefresh, IconUsers } from './Icons'
 import { TeamLogo } from './ui'
 
 function Foto({ p }: { p: Player }) {
@@ -27,6 +29,8 @@ function Dado({ rotulo, valor }: { rotulo: string; valor?: string | number }) {
 
 export default function ModalTime({ time, onClose }: { time: Team; onClose: () => void }) {
   const { data, loading, error, refetch } = useFetch((s) => fetchRoster(time.id, s), [time.id])
+  const { ehFavorito, definir, limpar } = useFavorito()
+  const favorito = ehFavorito({ abbr: time.abbr, id: time.id })
 
   return (
     <Modal label={`Elenco do ${time.name}`} onClose={onClose} wide>
@@ -40,6 +44,15 @@ export default function ModalTime({ time, onClose }: { time: Team; onClose: () =
           <h2 className="font-display-tight truncate text-2xl font-extrabold text-white sm:text-3xl">{time.name}</h2>
           {data && <p className="mt-1 text-xs text-slate-400">{data.length} jogadores</p>}
         </div>
+        <button
+          type="button"
+          aria-pressed={favorito}
+          onClick={() => (favorito ? limpar() : definir(paraFavorito(time)))}
+          className="chip relative ml-auto hidden flex-none sm:inline-flex"
+        >
+          <IconHeart size={14} className={favorito ? 'fill-ember-400 text-ember-400' : ''} />
+          {favorito ? 'Time do coração' : 'Escolher como favorito'}
+        </button>
       </header>
 
       <div className="overflow-y-auto p-4 sm:p-6">

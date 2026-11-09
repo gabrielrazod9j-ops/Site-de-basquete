@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
-import { BallMark } from './Icons'
+import { BallMark, IconVolume, IconVolumeOff } from './Icons'
+import { estaMudo, salvarMudo, tocarSwish, tocarToque } from '../lib/som'
 
 /* ┌──────────────────────────────────────────────────────────────┐
    │  VELOCIDADE DO PULO: tempo total, em MILISSEGUNDOS.          │
    │  1000 = 1 segundo.  3000 = 3s (padrão)  6000 = 6s (bem lento)│
    └──────────────────────────────────────────────────────────────┘ */
-const TEMPO_DO_PULO_MS = 2000
+const TEMPO_DO_PULO_MS = 1000
 
 /**
  * Bola do hero: a cada clique ela pula e a sombra no chão acompanha.
@@ -15,6 +16,7 @@ const TEMPO_DO_PULO_MS = 2000
 export default function BolaInterativa({ size = 340 }: { size?: number }) {
   const [cliques, setCliques] = useState(0)
   const [pulando, setPulando] = useState(false)
+  const [mudo, setMudo] = useState(estaMudo)
   const bolaRef = useRef<HTMLSpanElement>(null)
   const sombraRef = useRef<HTMLSpanElement>(null)
   const altura = Math.round(size * 0.32)
@@ -23,6 +25,12 @@ export default function BolaInterativa({ size = 340 }: { size?: number }) {
     if (pulando || !bolaRef.current || !sombraRef.current) return // espera o pulo terminar
     setCliques((c) => c + 1)
     setPulando(true)
+
+    if (!mudo) {
+      // chuá quando a bola desce, toque quando bate no chão
+      window.setTimeout(tocarSwish, TEMPO_DO_PULO_MS * 0.5)
+      window.setTimeout(tocarToque, TEMPO_DO_PULO_MS * 0.88)
+    }
 
     const opcoes = { duration: TEMPO_DO_PULO_MS, fill: 'none' as const }
     // sobe desacelerando, cai acelerando (gravidade) e achata ao pousar
@@ -87,9 +95,24 @@ export default function BolaInterativa({ size = 340 }: { size?: number }) {
         </span>
       </div>
 
-      <p className="mt-10 text-[0.7rem] font-bold uppercase tracking-[0.22em] text-slate-500">
-        {cliques === 0 ? 'Clique na bola' : `${cliques} ${cliques === 1 ? 'clique' : 'cliques'}`}
-      </p>
+      <div className="mt-10 flex items-center gap-3 text-[0.7rem] font-bold uppercase tracking-[0.22em] text-slate-500">
+        <p>{cliques === 0 ? 'Clique na bola' : `${cliques} ${cliques === 1 ? 'clique' : 'cliques'}`}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setMudo((m) => {
+              salvarMudo(!m)
+              return !m
+            })
+          }}
+          aria-pressed={mudo}
+          aria-label={mudo ? 'Ativar som da bola' : 'Silenciar som da bola'}
+          title={mudo ? 'Som desligado' : 'Som ligado'}
+          className="grid h-7 w-7 place-items-center rounded-full border border-white/10 text-slate-400 transition hover:border-white/30 hover:text-white"
+        >
+          {mudo ? <IconVolumeOff size={14} /> : <IconVolume size={14} />}
+        </button>
+      </div>
     </div>
   )
 }

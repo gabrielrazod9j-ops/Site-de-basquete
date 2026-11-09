@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import Logo from './Logo'
-import { IconBall } from './Icons'
+import { usePwaInstall } from '../hooks/usePwaInstall'
+import { IconBall, IconDownload } from './Icons'
 
 const colunas = [
   {
@@ -22,6 +23,7 @@ const colunas = [
 ]
 
 export default function Rodape() {
+  const { podeInstalar, instalar, mostrarDicaIos } = usePwaInstall()
   return (
     <footer className="relative mt-24 border-t border-white/[0.07] bg-court-950">
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-ember-500/60 to-transparent" />
@@ -32,6 +34,17 @@ export default function Rodape() {
             O portal do fã de basquete: resultados, tabela, times e a história das maiores lendas da NBA — tudo em um só
             lugar.
           </p>
+          {podeInstalar && (
+            <button type="button" onClick={instalar} className="btn-primary mt-6 !px-5 !py-3">
+              <IconDownload size={18} /> Instalar aplicativo
+            </button>
+          )}
+          {mostrarDicaIos && (
+            <p className="mt-5 max-w-xs rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs leading-relaxed text-slate-400">
+              Para instalar no iPhone: toque em <strong className="text-slate-200">Compartilhar</strong> e depois em{' '}
+              <strong className="text-slate-200">Adicionar à Tela de Início</strong>.
+            </p>
+          )}
         </div>
 
         {colunas.map((col) => (

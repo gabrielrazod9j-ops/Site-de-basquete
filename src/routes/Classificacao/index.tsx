@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { useFavorito } from '../../hooks/useFavorito'
 import { useFetch } from '../../hooks/useFetch'
 import { fetchStandings, type StandingRow } from '../../lib/espn'
-import { IconTable } from '../../components/Icons'
+import { IconHeart, IconTable } from '../../components/Icons'
 import { EmptyState, ErrorState, PageHeader, TeamLogo } from '../../components/ui'
 
 function zona(seed: number) {
@@ -11,10 +12,23 @@ function zona(seed: number) {
 }
 
 function Linha({ r }: { r: StandingRow }) {
+  const { favorito, ehFavorito } = useFavorito()
+  const meu = ehFavorito({ abbr: r.team.abbr, id: r.team.id })
   const z = zona(r.seed)
   const subindo = r.streak.startsWith('W')
   return (
-    <tr className="group border-b border-white/[0.05] transition hover:bg-white/[0.04]">
+    <tr
+      className={`group border-b border-white/[0.05] transition hover:bg-white/[0.04] ${meu ? 'relative' : ''}`}
+      style={
+        meu && favorito
+          ? {
+              backgroundImage: `linear-gradient(90deg, ${favorito.color}38, ${favorito.color}0d 45%, transparent)`,
+              boxShadow: `inset 0 1px 0 ${favorito.color}55, inset 0 -1px 0 ${favorito.color}55, 0 0 24px -6px ${favorito.color}88`,
+            }
+          : undefined
+      }
+      aria-label={meu ? 'Seu time do coração' : undefined}
+    >
       <td className="relative py-3 pl-5 pr-2 font-display text-xl font-bold text-slate-500">
         <span className={`absolute inset-y-2 left-0 w-1 rounded-r-full ${z.cor}`} title={z.rotulo} />
         {r.seed}
@@ -22,6 +36,7 @@ function Linha({ r }: { r: StandingRow }) {
       <td className="py-3 pr-4">
         <div className="flex items-center gap-3">
           <TeamLogo src={r.team.logo} alt="" size={32} fallback={r.team.abbr} />
+          {meu && <IconHeart size={14} className="-mr-1 flex-none text-ember-400" />}
           <span className="font-semibold text-white">
             <span className="hidden sm:inline">{r.team.name}</span>
             <span className="font-display text-lg font-bold uppercase tracking-wide sm:hidden">{r.team.abbr}</span>
@@ -103,7 +118,7 @@ export default function Classificacao() {
             <div className="card overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[420px] border-collapse text-sm">
-                  <thead>
+                  <thead className="sticky top-0 z-10">
                     <tr className="border-b border-white/[0.08] bg-court-950/70 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-slate-500">
                       <th className="py-4 pl-5 pr-2 text-left">#</th>
                       <th className="py-4 text-left">Time</th>

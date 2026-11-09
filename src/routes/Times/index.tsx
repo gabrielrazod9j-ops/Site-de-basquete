@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { useFavorito } from '../../hooks/useFavorito'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useFetch } from '../../hooks/useFetch'
 import { fetchTeams, type Team } from '../../lib/espn'
 import ModalTime from '../../components/ModalTime'
-import { IconSearch, IconShield, IconUsers } from '../../components/Icons'
+import { IconHeart, IconSearch, IconShield, IconUsers } from '../../components/Icons'
 import { EmptyState, ErrorState, PageHeader, Reveal, TeamLogo } from '../../components/ui'
 
 export default function Times() {
@@ -11,6 +13,17 @@ export default function Times() {
   const [busca, setBusca] = useState('')
   const termo = useDebounce(busca, 150)
   const [aberto, setAberto] = useState<Team | null>(null)
+  const { ehFavorito } = useFavorito()
+
+  // Vindo da busca rápida (Ctrl+K): /times?abrir=<sigla> abre direto o elenco do time
+  const [params, setParams] = useSearchParams()
+  const abrirSigla = params.get('abrir')
+  useEffect(() => {
+    if (!abrirSigla || !data) return
+    const t = data.find((x) => x.abbr.toUpperCase() === abrirSigla.toUpperCase())
+    if (t) setAberto(t)
+    setParams({}, { replace: true })
+  }, [abrirSigla, data, setParams])
 
   const times = useMemo(() => {
     const t = termo.trim().toLowerCase()
@@ -61,11 +74,19 @@ export default function Times() {
                     aria-label={`Ver elenco do ${t.name}`}
                     className="card card-hover group relative flex h-full w-full cursor-pointer flex-col items-center overflow-hidden px-4 pb-6 pt-8 text-center"
                   >
+                    {ehFavorito({ abbr: t.abbr, id: t.id }) && (
+                      <span className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-ember-500/20 px-2 py-1 text-[0.6rem] font-bold uppercase tracking-widest text-ember-300">
+                        <IconHeart size={11} className="fill-ember-400" /> Favorito
+                      </span>
+                    )}
                     <div
                       className="absolute inset-x-0 top-0 h-24 opacity-30 transition-opacity duration-300 group-hover:opacity-60"
                       style={{ background: `radial-gradient(60% 100% at 50% 0%, ${t.color}, transparent)` }}
                     />
-                    <div className="relative">
+                    <div
+                      className="relative transition-transform duration-300 group-hover:scale-105"
+                      style={{ filter: `drop-shadow(0 0 16px ${t.color}66)` }}
+                    >
                       <TeamLogo src={t.logo} alt={t.name} size={84} fallback={t.abbr} />
                     </div>
                     <p className="relative mt-5 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-500">{t.city}</p>
@@ -84,6 +105,7 @@ export default function Times() {
           </>
         )}
       </section>
+
       {aberto && <ModalTime time={aberto} onClose={() => setAberto(null)} />}
     </>
   )
