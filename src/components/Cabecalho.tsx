@@ -51,60 +51,56 @@ export default function Cabecalho() {
 
   return (
     <>
-    <header
-      className={`sticky top-0 z-50 transition-all duration-300 ${
-        scrolled || open
-          ? 'border-b border-white/[0.07] bg-court-950/80 backdrop-blur-xl'
-          : 'border-b border-transparent bg-transparent'
-      }`}
-    >
-      <div className="container-page flex h-[72px] items-center justify-between">
-        <Logo onClick={() => setOpen(false)} />
+      <header
+        className={`sticky top-0 z-50 transition-all duration-300 ${
+          scrolled || open
+            ? 'border-b border-white/[0.07] bg-court-950/80 backdrop-blur-xl'
+            : 'border-b border-transparent bg-transparent'
+        }`}
+      >
+        <div className="container-page flex h-[72px] items-center justify-between">
+          <Logo onClick={() => setOpen(false)} />
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Principal">
-          {NAV_ITEMS.map(({ to, label }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === '/'}
-              className={({ isActive }) =>
-                `relative rounded-lg px-3.5 py-2 text-[0.82rem] font-semibold uppercase tracking-[0.12em] transition-colors ${
-                  isActive ? 'text-white' : 'text-slate-400 hover:text-white'
-                }`
-              }
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Principal">
+            {NAV_ITEMS.map(({ to, label }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === '/'}
+                className={({ isActive }) =>
+                  `relative rounded-lg px-3.5 py-2 text-[0.82rem] font-semibold uppercase tracking-[0.12em] transition-colors ${
+                    isActive ? 'text-white' : 'text-slate-400 hover:text-white'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {label}
+                    <span
+                      className={`absolute inset-x-3.5 -bottom-0.5 h-0.5 origin-left rounded-full bg-gradient-to-r from-ember-400 to-ember-600 transition-transform duration-300 ${
+                        isActive ? 'scale-x-100' : 'scale-x-0'
+                      }`}
+                    />
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-3 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              aria-controls="menu-mobile"
+              aria-label={open ? 'Fechar menu' : 'Abrir menu'}
+              className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-white transition hover:bg-white/[0.09] lg:hidden"
             >
-              {({ isActive }) => (
-                <>
-                  {label}
-                  <span
-                    className={`absolute inset-x-3.5 -bottom-0.5 h-0.5 origin-left rounded-full bg-gradient-to-r from-ember-400 to-ember-600 transition-transform duration-300 ${
-                      isActive ? 'scale-x-100' : 'scale-x-0'
-                    }`}
-                  />
-                </>
-              )}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-3">
-          <NavLink to="/jogos" className="btn-primary hidden !px-4 !py-2.5 text-xs uppercase sm:inline-flex lg:!inline-flex">
-            <span className="h-2 w-2 animate-pulse-live rounded-full bg-court-950" />
-            Ao vivo
-          </NavLink>
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            aria-controls="menu-mobile"
-            aria-label={open ? 'Fechar menu' : 'Abrir menu'}
-            className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-white transition hover:bg-white/[0.09] lg:hidden"
-          >
-            {open ? <IconClose size={22} /> : <IconMenu size={22} />}
-          </button>
+              {open ? <IconClose size={22} /> : <IconMenu size={22} />}
+            </button>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
 
       {/* Menu mobile (fora do header: backdrop-filter criaria um novo containing block) */}
       <div
