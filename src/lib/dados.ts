@@ -1,9 +1,9 @@
-import jordanImg from '../assets/jordan.png'
-import lebronImg from '../assets/lebron.png'
-import kobeImg from '../assets/kobe.png'
-import shaqImg from '../assets/shaq.png'
-import curryImg from '../assets/curry.png'
-import magicImg from '../assets/magic.png'
+import jordanImg from '../assets/jordan.webp'
+import lebronImg from '../assets/lebron.webp'
+import kobeImg from '../assets/kobe.webp'
+import shaqImg from '../assets/shaq.webp'
+import curryImg from '../assets/curry.webp'
+import magicImg from '../assets/magic.webp'
 
 export type Posicao = 'Armador' | 'Ala' | 'Pivô'
 
