@@ -69,9 +69,59 @@ function Linha({ r }: { r: StandingRow }) {
   )
 }
 
+function Confronto({ a, b, rotuloB }: { a?: StandingRow; b?: StandingRow; rotuloB?: string }) {
+  const { ehFavorito } = useFavorito()
+  const linha = (r?: StandingRow, rotulo?: string) => (
+    <div className={`flex items-center gap-3 px-4 py-3 ${r && ehFavorito({ abbr: r.team.abbr, id: r.team.id }) ? 'bg-ember-500/10' : ''}`}>
+      <span className="font-display w-5 text-center text-lg font-bold text-slate-500">{r?.seed ?? '–'}</span>
+      {r ? <TeamLogo src={r.team.logo} alt="" size={28} fallback={r.team.abbr} /> : <span className="h-7 w-7 rounded-full bg-white/5" />}
+      <span className="flex-1 truncate font-semibold text-white">{rotulo ?? r?.team.name ?? 'A definir'}</span>
+      {r && (
+        <span className="text-xs tabular-nums text-slate-400">
+          {r.wins}-{r.losses}
+        </span>
+      )}
+    </div>
+  )
+  return (
+    <div className="card divide-y divide-white/[0.06] overflow-hidden">
+      {linha(a)}
+      {linha(b, rotuloB)}
+    </div>
+  )
+}
+
+/** Projeção do chaveamento: "se a temporada acabasse hoje". */
+function Chaveamento({ rows }: { rows: StandingRow[] }) {
+  const s = (n: number) => rows.find((r) => r.seed === n)
+  return (
+    <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
+      <div>
+        <h3 className="font-display text-xl font-bold uppercase text-white">Play-in</h3>
+        <p className="mt-1 text-sm text-slate-400">Quem vence 7º × 8º fica com a 7ª vaga. A 8ª sai do perdedor desse jogo contra o vencedor de 9º × 10º.</p>
+        <div className="mt-4 space-y-3">
+          <Confronto a={s(7)} b={s(8)} />
+          <Confronto a={s(9)} b={s(10)} />
+        </div>
+      </div>
+      <div>
+        <h3 className="font-display text-xl font-bold uppercase text-white">Primeira rodada</h3>
+        <p className="mt-1 text-sm text-slate-400">Séries melhor de 7. O time de melhor campanha joga mais vezes em casa.</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <Confronto a={s(1)} b={undefined} rotuloB="Vencedor da vaga 8 (play-in)" />
+          <Confronto a={s(4)} b={s(5)} />
+          <Confronto a={s(3)} b={s(6)} />
+          <Confronto a={s(2)} b={undefined} rotuloB="Vencedor da vaga 7 (play-in)" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Classificacao() {
   const { data, loading, error, refetch } = useFetch(fetchStandings, [])
   const [ativa, setAtiva] = useState(0)
+  const [vista, setVista] = useState<'tabela' | 'chave'>('tabela')
   const conf = data?.[ativa]
 
   return (
@@ -115,6 +165,18 @@ export default function Classificacao() {
           <EmptyState icon={<IconTable size={26} />} title="Classificação indisponível" description="Os dados desta temporada ainda não foram publicados." />
         ) : (
           <>
+            <div className="mb-6 flex flex-wrap items-center gap-2" role="group" aria-label="Visualização">
+              <button type="button" className="chip" aria-pressed={vista === 'tabela'} onClick={() => setVista('tabela')}>
+                Tabela
+              </button>
+              <button type="button" className="chip" aria-pressed={vista === 'chave'} onClick={() => setVista('chave')}>
+                Chaveamento se acabasse hoje
+              </button>
+            </div>
+            {vista === 'chave' ? (
+              <Chaveamento rows={conf.rows} />
+            ) : (
+            <>
             <div className="card overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[420px] border-collapse text-sm">
@@ -145,6 +207,8 @@ export default function Classificacao() {
               <span className="inline-flex items-center gap-2"><span className="h-3 w-1 rounded-full bg-gold-400" /> Play-in (7º–10º)</span>
               <span>V vitórias · D derrotas · PCT aproveitamento · GB jogos atrás · PPJ pontos feitos/jogo · PSJ pontos sofridos/jogo · DIF saldo</span>
             </div>
+            </>
+            )}
           </>
         )}
       </section>
