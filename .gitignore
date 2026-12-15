@@ -11,6 +11,15 @@ node_modules
 dist
 dist-ssr
 *.local
+dev-dist
+
+# variáveis de ambiente: só o modelo vai para o GitHub
+.env
+.env.*
+!.env.example
+
+# Vercel
+.vercel
 
 # Editor directories and files
 .vscode/*
