@@ -36,7 +36,7 @@ export default function Times() {
         eyebrow="As 30 franquias"
         title="Todos os"
         highlight="times"
-        description="Escudos, cidades e cores oficiais de cada franquia. Clique em um time para ver o elenco atual."
+        description="Escudos, cidades e cores oficiais de cada franquia. Toque em um time para ver o elenco e os últimos resultados."
       >
         <div className="relative">
           <IconSearch size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />

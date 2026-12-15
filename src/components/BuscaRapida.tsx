@@ -23,6 +23,7 @@ const paginas: Resultado[] = [
   ['Times', '/times'],
   ['Lendas', '/jogadores'],
   ['Títulos', '/titulos'],
+  ['Desafio de arremessos 3D', '/arremesso'],
 ].map(([t, d]) => ({ chave: `p-${d}`, titulo: t, detalhe: 'Ir para a página', tipo: 'Página' as const, destino: d }))
 
 const times: Resultado[] = timesReserva.map((t) => ({

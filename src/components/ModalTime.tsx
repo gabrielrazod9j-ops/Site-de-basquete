@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { useFavorito } from '../hooks/useFavorito'
 import { paraFavorito } from './TimeDoCoracao'
 import { useFetch } from '../hooks/useFetch'
-import { fetchRoster, type Player } from '../lib/espn'
+import { fetchRoster, fetchTeamSchedule, type Game, type Player } from '../lib/espn'
+import { idValido } from '../lib/seguranca'
 import type { Team } from '../lib/espn'
 import Modal from './Modal'
 import { IconHeart, IconRefresh, IconUsers } from './Icons'
@@ -27,7 +29,70 @@ function Dado({ rotulo, valor }: { rotulo: string; valor?: string | number }) {
   )
 }
 
+function Jogos({ time }: { time: Team }) {
+  const { data, loading, error } = useFetch((s) => fetchTeamSchedule(time.abbr, s), [time.abbr])
+  if (loading) return <div className="space-y-2">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton h-14" />)}</div>
+  if (error || !data) return <p className="py-10 text-center text-slate-400">Não foi possível carregar os jogos agora.</p>
+  const feitos = data.filter((g) => g.state === 'post').slice(-10).reverse()
+  const proximos = data.filter((g) => g.state !== 'post').slice(0, 5)
+  const vitorias = feitos.filter((g) => (g.home.id === time.id || g.home.abbr === time.abbr ? g.home.winner : g.away.winner)).length
+
+  const Linha = ({ g }: { g: Game }) => {
+    const casa = g.home.abbr === time.abbr || g.home.id === time.id
+    const eu = casa ? g.home : g.away
+    const rival = casa ? g.away : g.home
+    const venceu = g.state === 'post' && eu.winner
+    const data1 = new Date(g.date)
+    const conteudo = (
+      <>
+        <span className="w-16 flex-none text-xs capitalize text-slate-500">{data1.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '')}</span>
+        <span className="w-5 flex-none text-center text-xs text-slate-500">{casa ? 'x' : '@'}</span>
+        <TeamLogo src={rival.logo} alt="" size={28} fallback={rival.abbr} />
+        <span className="flex-1 truncate text-sm text-white">{rival.name}</span>
+        {g.state === 'post' ? (
+          <span className="flex items-center gap-2 text-sm tabular-nums">
+            <span className={`grid h-6 w-6 place-items-center rounded-md text-xs font-bold ${venceu ? 'bg-win/20 text-win' : 'bg-live/15 text-live'}`}>{venceu ? 'V' : 'D'}</span>
+            <span className="text-slate-300">
+              {eu.score}–{rival.score}
+            </span>
+          </span>
+        ) : (
+          <span className="text-xs text-slate-400">{data1.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
+        )}
+      </>
+    )
+    return idValido(g.id) ? (
+      <Link to={`/jogo/${g.id}`} className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-white/[0.05]">
+        {conteudo}
+      </Link>
+    ) : (
+      <div className="flex items-center gap-3 px-3 py-2.5">{conteudo}</div>
+    )
+  }
+
+  return (
+    <div className="grid gap-8 md:grid-cols-2">
+      <div>
+        <p className="mb-2 flex items-baseline justify-between text-sm text-slate-400">
+          <span className="font-semibold text-white">Últimos jogos</span>
+          {feitos.length > 0 && (
+            <span>
+              {vitorias}V {feitos.length - vitorias}D nos últimos {feitos.length}
+            </span>
+          )}
+        </p>
+        {feitos.length ? feitos.map((g) => <Linha key={g.id} g={g} />) : <p className="text-sm text-slate-500">Nenhum jogo nesta temporada ainda.</p>}
+      </div>
+      <div>
+        <p className="mb-2 text-sm font-semibold text-white">Próximos jogos</p>
+        {proximos.length ? proximos.map((g) => <Linha key={g.id} g={g} />) : <p className="text-sm text-slate-500">Nenhum jogo marcado.</p>}
+      </div>
+    </div>
+  )
+}
+
 export default function ModalTime({ time, onClose }: { time: Team; onClose: () => void }) {
+  const [aba, setAba] = useState<'elenco' | 'jogos'>('elenco')
   const { data, loading, error, refetch } = useFetch((s) => fetchRoster(time.id, s), [time.id])
   const { ehFavorito, definir, limpar } = useFavorito()
   const favorito = ehFavorito({ abbr: time.abbr, id: time.id })
@@ -55,8 +120,19 @@ export default function ModalTime({ time, onClose }: { time: Team; onClose: () =
         </button>
       </header>
 
+      <div className="flex flex-none gap-2 border-b border-white/[0.07] px-4 py-3 sm:px-6" role="tablist">
+        <button type="button" role="tab" className="chip" aria-selected={aba === 'elenco'} onClick={() => setAba('elenco')}>
+          Elenco
+        </button>
+        <button type="button" role="tab" className="chip" aria-selected={aba === 'jogos'} onClick={() => setAba('jogos')}>
+          Resultados e agenda
+        </button>
+      </div>
+
       <div className="overflow-y-auto p-4 sm:p-6">
-        {loading ? (
+        {aba === 'jogos' ? (
+          <Jogos time={time} />
+        ) : loading ? (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 12 }).map((_, i) => (
               <div key={i} className="skeleton h-52" />

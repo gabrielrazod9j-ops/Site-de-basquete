@@ -78,6 +78,8 @@ function ProximoJogo({ fav }: { fav: TimeFavorito }) {
     return data.find((g) => g.state === 'in') ?? [...data].filter((g) => g.state === 'pre').sort((a, b) => +new Date(a.date) - +new Date(b.date))[0]
   }, [data])
 
+  const ultimo = useMemo(() => (data ? [...data].reverse().find((g) => g.state === 'post') : undefined), [data])
+
   if (loading) return <div className="skeleton h-24 w-full" />
   if (error || !jogo) {
     return (
@@ -128,7 +130,21 @@ function ProximoJogo({ fav }: { fav: TimeFavorito }) {
           </span>
         )}
       </div>
+      {ultimo && <UltimoJogo g={ultimo} fav={fav} />}
     </div>
+  )
+}
+
+function UltimoJogo({ g, fav }: { g: Game; fav: TimeFavorito }) {
+  const casa = g.home.abbr === fav.abbr
+  const eu = casa ? g.home : g.away
+  const rival = casa ? g.away : g.home
+  return (
+    <Link to={`/jogo/${g.id}`} className="group basis-full text-sm text-slate-400 hover:text-white">
+      Último jogo:{' '}
+      <strong className={eu.winner ? 'text-win' : 'text-live'}>{eu.winner ? 'vitória' : 'derrota'}</strong> por {eu.score}–{rival.score} contra{' '}
+      {rival.name}. <span className="font-semibold text-ember-300 group-hover:text-ember-200">Ver estatísticas</span>
+    </Link>
   )
 }
 
