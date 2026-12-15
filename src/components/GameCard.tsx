@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import type { Game, TeamLite } from '../lib/espn'
-import { IconClock, IconPin, IconPlay, IconStar, IconTv } from './Icons'
-import ModalJogo from './ModalJogo'
+import { idValido } from '../lib/seguranca'
+import { IconArrowRight, IconClock, IconPin, IconStar, IconTv } from './Icons'
 import { TeamLogo } from './ui'
 
 function horario(iso: string) {
@@ -41,19 +42,13 @@ function Side({ team, state }: { team: TeamLite; state: Game['state'] }) {
 
 export default function GameCard({ game, noite = false }: { game: Game; noite?: boolean }) {
   const live = game.state === 'in'
-  const [aberto, setAberto] = useState(false)
-  const clicavel = game.state === 'post'
+  const destino = idValido(game.id) ? `/jogo/${game.id}` : '/jogos'
+  const chamada = live ? 'Acompanhar ao vivo' : game.state === 'post' ? 'Estatísticas e vídeos' : 'Ver prévia'
   return (
-    <>
-    <article
-      {...(clicavel && {
-        role: 'button',
-        tabIndex: 0,
-        'aria-label': `Ver melhores momentos: ${game.away.name} contra ${game.home.name}`,
-        onClick: () => setAberto(true),
-        onKeyDown: (e: React.KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setAberto(true)),
-      })}
-      className={`group card card-hover overflow-hidden p-5 ${clicavel ? 'cursor-pointer' : ''} ${live ? '!border-live/40 shadow-[0_0_40px_-12px_rgb(255_59_78/0.5)]' : ''} ${noite && !live ? '!border-gold-400/40 shadow-[0_0_44px_-14px_rgb(251_201_74/0.45)]' : ''}`}
+    <Link
+      to={destino}
+      aria-label={`${game.away.name} contra ${game.home.name}: ${chamada}`}
+      className={`group card card-hover block overflow-hidden p-5 ${live ? '!border-live/40 shadow-[0_0_40px_-12px_rgb(255_59_78/0.5)]' : ''} ${noite && !live ? '!border-gold-400/40 shadow-[0_0_44px_-14px_rgb(251_201_74/0.45)]' : ''}`}
     >
       {noite && (
         <div className="-mx-5 -mt-5 mb-4 flex items-center justify-between gap-2 border-b border-gold-400/20 bg-gradient-to-r from-gold-400/15 to-transparent px-5 py-2 text-[0.65rem] font-bold uppercase tracking-[0.18em] text-gold-300">
@@ -103,14 +98,11 @@ export default function GameCard({ game, noite = false }: { game: Game; noite?: 
           )}
         </div>
       )}
-      {clicavel && (
-        <p className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-ember-500/10 py-2 text-xs font-bold uppercase tracking-widest text-ember-300 transition group-hover:bg-ember-500/20">
-          <IconPlay size={13} /> Ver melhores momentos
-        </p>
-      )}
-    </article>
-    {aberto && <ModalJogo game={game} onClose={() => setAberto(false)} />}
-    </>
+      <p className="mt-4 flex items-center justify-between rounded-xl bg-white/[0.04] px-3.5 py-2.5 text-sm font-semibold text-slate-200 transition group-hover:bg-ember-500/15 group-hover:text-ember-200">
+        {chamada}
+        <IconArrowRight size={16} className="transition group-hover:translate-x-0.5" />
+      </p>
+    </Link>
   )
 }
 

@@ -1,4 +1,5 @@
 import { timesReserva } from './times'
+import { idValido, urlSegura } from './seguranca'
 
 /**
  * Cliente da API pública (gratuita e sem chave) da ESPN para a NBA.
@@ -79,7 +80,7 @@ function toTeamLite(c: Raw): TeamLite {
     id: String(t.id ?? ''),
     abbr: t.abbreviation ?? '—',
     name: t.displayName ?? t.name ?? 'Time',
-    logo: t.logo ?? t.logos?.[0]?.href ?? '',
+    logo: urlSegura(t.logo ?? t.logos?.[0]?.href) ?? '',
     color: hex(t.color),
     record: c.records?.find((r: Raw) => r.type === 'total')?.summary ?? c.records?.[0]?.summary,
     score: c.score !== undefined && c.score !== '' ? Number(c.score) : undefined,
@@ -191,25 +192,31 @@ export interface GameVideo {
   src: string
 }
 
-/** Busca os vídeos (highlights) que a ESPN publica para um jogo finalizado. */
-export async function fetchGameVideos(gameId: string, signal?: AbortSignal): Promise<GameVideo[]> {
-  const json = await getJson(`${SITE}/summary?event=${gameId}`, signal)
-  const list: Raw[] = json.videos ?? []
+/** Extrai os vídeos (highlights) do JSON de /summary. Só aceita MP4 em https. */
+export function parseVideos(json: Raw): GameVideo[] {
+  const list: Raw[] = json?.videos ?? []
   return list
     .map((v, i): GameVideo | null => {
       const l = v.links ?? {}
-      const src: string | undefined =
+      const bruto: string | undefined =
         l.source?.HD?.href ?? l.source?.full?.href ?? l.source?.href ?? l.mobile?.source?.href ?? l.source?.mezzanine?.href
-      if (!src || !/\.(mp4|m3u8)(\?|$)/i.test(src) || /\.m3u8/i.test(src)) return null
+      const src = urlSegura(bruto)
+      if (!src || !/\.mp4(\?|$)/i.test(src)) return null
       return {
         id: String(v.id ?? i),
         titulo: v.headline ?? v.description ?? 'Melhores momentos',
         duracao: typeof v.duration === 'number' ? v.duration : undefined,
-        thumb: v.thumbnail,
+        thumb: urlSegura(v.thumbnail),
         src,
       }
     })
     .filter((v): v is GameVideo => v !== null)
+}
+
+/** Busca os vídeos (highlights) que a ESPN publica para um jogo finalizado. */
+export async function fetchGameVideos(gameId: string, signal?: AbortSignal): Promise<GameVideo[]> {
+  if (!idValido(gameId)) return []
+  return parseVideos(await getJson(`${SITE}/summary?event=${gameId}`, signal))
 }
 
 /* ---------- elenco atual de um time ---------- */
@@ -228,7 +235,7 @@ export interface Player {
 export async function fetchRoster(teamId: string, signal?: AbortSignal): Promise<Player[]> {
   // aceita id numérico ou a sigla do time (ex.: "lal")
   const ref = /^\d+$/.test(teamId) ? teamId : teamId.toLowerCase()
-  const json = await getJson(`${SITE}/teams/${ref}/roster`, signal)
+  const json = await getJson(`${SITE}/teams/${encodeURIComponent(ref)}/roster`, signal)
   const raw: Raw[] = json.athletes ?? []
   // alguns esportes agrupam por posição ({ items: [...] }); a NBA devolve lista direta
   const flat: Raw[] = raw.flatMap((a) => (Array.isArray(a.items) ? a.items : [a]))
@@ -242,7 +249,7 @@ export async function fetchRoster(teamId: string, signal?: AbortSignal): Promise
       peso: a.displayWeight,
       idade: typeof a.age === 'number' ? a.age : undefined,
       experiencia: typeof a.experience?.years === 'number' ? a.experience.years : undefined,
-      foto: a.headshot?.href,
+      foto: urlSegura(a.headshot?.href),
     }))
     .sort((a, b) => (parseInt(a.camisa) || 99) - (parseInt(b.camisa) || 99))
 }
@@ -268,8 +275,11 @@ export interface Noticia {
   data: string
   imagem?: string
   link: string
-  liga: LigaNoticias
+  /** só para matérias da ESPN */
+  liga?: LigaNoticias
   autor?: string
+  fonte: string
+  idioma: 'pt' | 'en'
 }
 
 /**
@@ -289,7 +299,7 @@ export async function fetchNews(ligas: LigaNoticias[], limit = 15, signal?: Abor
   respostas.forEach((r, i) => {
     if (r.status !== 'fulfilled') return
     for (const a of (r.value.articles ?? []) as Raw[]) {
-      const link: string | undefined = a.links?.web?.href
+      const link = urlSegura(a.links?.web?.href)
       if (!a.headline || !link || vistos.has(link)) continue
       vistos.add(link)
       const imgs: Raw[] = a.images ?? []
@@ -298,10 +308,12 @@ export async function fetchNews(ligas: LigaNoticias[], limit = 15, signal?: Abor
         titulo: a.headline,
         resumo: a.description ?? '',
         data: a.published ?? a.lastModified ?? '',
-        imagem: (imgs.find((m) => (m.width ?? 0) >= 500) ?? imgs[0])?.url,
+        imagem: urlSegura((imgs.find((m) => (m.width ?? 0) >= 500) ?? imgs[0])?.url),
         link,
         liga: ligas[i],
         autor: a.byline,
+        fonte: 'ESPN',
+        idioma: 'en',
       })
     }
   })

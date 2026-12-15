@@ -64,7 +64,7 @@ export default function Jogos() {
         eyebrow="Placar em tempo real"
         title="Jogos da"
         highlight="NBA"
-        description="Acompanhe os placares ao vivo, resultados finais de cada rodada. Os dados atualizam automaticamente."
+        description="Placar ao vivo e resultados de cada rodada. Toque num jogo para ver os pontos de cada jogador, o mapa de arremessos e os vídeos."
       >
         <div className="flex items-center gap-2 rounded-2xl border border-white/[0.08] bg-court-950/60 p-2 backdrop-blur">
           <button
