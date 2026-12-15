@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Jogador } from '../lib/dados'
+import { urlSegura } from '../lib/seguranca'
 import { IconClose, IconPlay, IconTrophy, IconVideo } from './Icons'
 
 /** Converte o link informado no que o player precisa (iframe do YouTube/Vimeo ou <video>). */
-function resolverVideo(url: string): { tipo: 'iframe' | 'arquivo'; src: string } {
+function resolverVideo(url: string): { tipo: 'iframe' | 'arquivo'; src: string } | null {
   const u = url.trim()
   const yt = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/)
   if (yt) return { tipo: 'iframe', src: `https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0&autoplay=1` }
   const vm = u.match(/vimeo\.com\/(?:video\/)?(\d+)/)
   if (vm) return { tipo: 'iframe', src: `https://player.vimeo.com/video/${vm[1]}?autoplay=1` }
-  if (/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(u)) return { tipo: 'arquivo', src: u }
-  return { tipo: 'iframe', src: u }
+  const seguro = urlSegura(u)
+  if (seguro && /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(seguro)) return { tipo: 'arquivo', src: seguro }
+  // qualquer outro endereço é recusado: um iframe de site desconhecido seria um risco
+  return null
 }
 
 export default function ModalLenda({ jogador, onClose }: { jogador: Jogador; onClose: () => void }) {
@@ -84,6 +87,8 @@ export default function ModalLenda({ jogador, onClose }: { jogador: Jogador; onC
                   title={video.titulo}
                   className="h-full w-full"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture; fullscreen"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"
                   allowFullScreen
                 />
               )
