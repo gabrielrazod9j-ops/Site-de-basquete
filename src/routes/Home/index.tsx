@@ -1,125 +1,108 @@
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { useCountUp } from '../../hooks/useCountUp'
 import { useFetch } from '../../hooks/useFetch'
-import { useInView } from '../../hooks/useInView'
-import { fetchNews, fetchScoreboard } from '../../lib/espn'
+import { useSalvos } from '../../hooks/useSalvos'
+import { fetchScoreboard } from '../../lib/espn'
+import { fetchNoticiasAgregadas } from '../../lib/noticias'
 import { listaJogadores, rankingTitulos } from '../../lib/dados'
+import { temWebGL } from '../../three/suporte'
 import NoticiaCard, { NoticiaSkeleton } from '../../components/NoticiaCard'
 import GameCard, { GameCardSkeleton } from '../../components/GameCard'
-import BolaInterativa from '../../components/BolaInterativa'
-import { IconArrowRight, IconLive, IconNews, IconShield, IconTable, IconTrophy, IconUsers } from '../../components/Icons'
-import QuadraLinhas from '../../components/QuadraLinhas'
+import { BallMark, IconArrowRight, IconChart, IconHoop, IconLive, IconNews, IconShield, IconTable, IconTarget, IconTrophy, IconUsers } from '../../components/Icons'
 import TimeDoCoracao from '../../components/TimeDoCoracao'
 import { Reveal, TeamLogo } from '../../components/ui'
 
-function Stat({ valor, sufixo = '', rotulo, start }: { valor: number; sufixo?: string; rotulo: string; start: boolean }) {
-  const n = useCountUp(valor, start)
+// three.js só é baixado quando a Home abre (e nunca bloqueia o texto)
+const Bola3D = lazy(() => import('../../components/Bola3D'))
+
+const atalhos = [
+  { to: '/jogos', titulo: 'Jogos', texto: 'Placar ao vivo e a agenda de cada dia. Abra um jogo para ver tudo o que aconteceu nele.', icon: IconLive },
+  { to: '/classificacao', titulo: 'Classificação', texto: 'Leste e Oeste, sequência, saldo e a projeção do chaveamento dos playoffs.', icon: IconTable },
+  { to: '/times', titulo: 'Times', texto: 'As 30 franquias, o elenco atual e os últimos resultados de cada uma.', icon: IconShield },
+  { to: '/jogadores', titulo: 'Lendas', texto: 'Os nomes que moldaram o jogo, com vídeos das melhores jogadas.', icon: IconUsers },
+  { to: '/titulos', titulo: 'Títulos', texto: 'O ranking histórico das franquias campeãs e os anos de cada conquista.', icon: IconTrophy },
+  { to: '/noticias', titulo: 'Notícias', texto: 'Veículos brasileiros e americanos juntos, com filtro por time e notícias salvas.', icon: IconNews },
+]
+
+function Bola2D() {
   return (
-    <div className="px-2 text-center sm:px-6">
-      <p className="font-display-tight text-3xl font-extrabold text-white sm:text-4xl">
-        <span className="text-gradient-ember">{n}</span>
-        {sufixo}
-      </p>
-      <p className="mt-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:text-xs">{rotulo}</p>
+    <div className="grid aspect-square w-full place-items-center">
+      <BallMark size={300} className="animate-float drop-shadow-[0_30px_60px_rgba(242,107,29,0.35)]" />
     </div>
   )
 }
 
-const atalhos = [
-  {
-    to: '/jogos',
-    titulo: 'Jogos',
-    texto: 'Placares ao vivo, resultados da rodada e a agenda dos próximos jogos. Clique em um jogo finalizado para ver os melhores momentos.',
-    tags: ['Ao vivo', 'Resultados', 'Melhores momentos'],
-    icon: IconLive,
-  },
-  {
-    to: '/classificacao',
-    titulo: 'Classificação',
-    texto: 'Leste e Oeste, aproveitamento, sequência e saldo de pontos.',
-    tags: ['Leste', 'Oeste'],
-    icon: IconTable,
-  },
-  {
-    to: '/times',
-    titulo: 'Times',
-    texto: 'As 30 franquias da liga, com logos e o elenco atual de cada uma.',
-    tags: ['30 times', 'Elencos'],
-    icon: IconShield,
-  },
-  {
-    to: '/jogadores',
-    titulo: 'Lendas',
-    texto: 'Os maiores nomes que moldaram a história do jogo, com vídeos das melhores jogadas.',
-    tags: ['6 lendas', 'Vídeos'],
-    icon: IconUsers,
-  },
-  {
-    to: '/titulos',
-    titulo: 'Títulos',
-    texto: 'O ranking histórico das franquias campeãs da NBA.',
-    tags: ['Ranking', 'Anos'],
-    icon: IconTrophy,
-  },
-  {
-    to: '/noticias',
-    titulo: 'Notícias',
-    texto: 'O portal de notícias do basquete: manchetes da NBA, da WNBA e do basquete universitário, atualizadas ao longo do dia.',
-    tags: ['NBA', 'WNBA', 'Universitário'],
-    icon: IconNews,
-  },
-]
-
 export default function Home() {
-  const { ref: statsRef, visible: statsVisible } = useInView<HTMLDivElement>(0.4)
   const { data: jogos, loading, error } = useFetch((s) => fetchScoreboard(new Date(), s), [], { refreshMs: 30_000 })
+  const { data: noticias, loading: carregandoNoticias } = useFetch((s) => fetchNoticiasAgregadas('todos', s), [])
+  const { estaSalva, alternar, lidas, marcarLida } = useSalvos()
+  const [webgl] = useState(temWebGL)
 
-  const { data: noticias, loading: carregandoNoticias } = useFetch((s) => fetchNews(['nba'], 6, s), [])
-
-  const destaque = jogos?.slice(0, 3) ?? []
+  const aoVivo = jogos?.filter((g) => g.state === 'in').length ?? 0
+  // ao vivo primeiro, depois os próximos, depois os encerrados
+  const destaque = useMemo(() => {
+    const ordem = { in: 0, pre: 1, post: 2 } as const
+    return [...(jogos ?? [])].sort((a, b) => ordem[a.state] - ordem[b.state]).slice(0, 3)
+  }, [jogos])
   const top3 = rankingTitulos.slice(0, 3)
+  const hojeBruto = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const hoje = hojeBruto.charAt(0).toUpperCase() + hojeBruto.slice(1)
+
+  const manchete = noticias?.itens[0]
+  const outras = noticias?.itens.slice(1, 5) ?? []
 
   return (
     <>
       {/* ───────────── HERO ───────────── */}
-      <section className="court-bg relative -mt-[72px] overflow-hidden pt-[72px]">
-        {/* linhas de quadra decorativas (meia quadra da NBA, bem sutil) */}
-        <QuadraLinhas className="pointer-events-none absolute -right-24 top-8 hidden h-[640px] w-auto rotate-[8deg] text-white/[0.09] lg:block" />
-
-        <div className="container-page relative grid items-center gap-12 pb-24 pt-20 lg:grid-cols-[1.25fr_0.75fr] lg:pb-32 lg:pt-28">
+      <section className="relative -mt-[72px] overflow-hidden pt-[72px]">
+        <div className="container-page relative grid items-center gap-8 pb-16 pt-12 lg:grid-cols-[1.1fr_0.9fr] lg:pb-20 lg:pt-16">
           <div className="animate-fade-up">
-            <h1 className="font-display-tight text-[2.2rem] font-extrabold text-white sm:text-[3.2rem] lg:text-[4rem]">
-              Tudo sobre <span className="text-gradient-ember">basquete</span>
-              <br />
-              em um só lugar.
-            </h1>
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-400">
-              Acompanhe os jogos ao vivo, confira a classificação, explore os 30 times e reviva as maiores lendas que
-              dominaram as quadras.
+            <p className="text-sm text-maple-300">
+              <span>{hoje}</span>
+              {jogos && jogos.length > 0 && (
+                <>
+                  {' · '}
+                  {jogos.length} {jogos.length === 1 ? 'jogo' : 'jogos'} hoje
+                </>
+              )}
+              {aoVivo > 0 && (
+                <span className="ml-2 inline-flex items-center gap-1.5 rounded-full bg-live/15 px-2 py-0.5 text-xs font-bold text-live">
+                  <span className="h-1.5 w-1.5 animate-pulse-live rounded-full bg-live" /> {aoVivo} ao vivo
+                </span>
+              )}
             </p>
-            <div className="mt-10 flex flex-wrap gap-4">
+            <h1 className="font-display-tight mt-5 text-[3.2rem] font-extrabold text-white sm:text-[4.6rem] lg:text-[5.6rem]">
+              A noite da NBA,
+              <br />
+              lance a lance.
+            </h1>
+            <p className="mt-6 max-w-lg text-lg leading-relaxed text-slate-300">
+              Placar ao vivo, os pontos de cada jogador, o mapa de arremessos e as notícias do dia, em português.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
               <Link to="/jogos" className="btn-primary">
                 Ver jogos de hoje <IconArrowRight size={18} />
               </Link>
-              <Link to="/jogadores" className="btn-ghost">
-                Explorar lendas
+              <Link to="/arremesso" className="btn-ghost">
+                <IconHoop size={18} /> Desafio de arremessos
               </Link>
             </div>
           </div>
 
-          <div className="relative mx-auto hidden w-full max-w-sm lg:block">
-            <div className="pointer-events-none absolute inset-0 -z-10 scale-125 rounded-full bg-ember-500/20 blur-[90px]" aria-hidden="true" />
-            <BolaInterativa size={340} />
-          </div>
-        </div>
-
-        {/* Faixa de estatísticas */}
-        <div className="relative border-y border-white/[0.07] bg-court-950/60 backdrop-blur-md">
-          <div ref={statsRef} className="container-page grid grid-cols-2 gap-y-8 py-10 md:grid-cols-4 md:divide-x md:divide-white/[0.07]">
-            <Stat valor={30} rotulo="Franquias na liga" start={statsVisible} />
-            <Stat valor={18} rotulo="Títulos do recordista" start={statsVisible} />
-            <Stat valor={73} sufixo="–9" rotulo="Recorde de vitórias (GSW)" start={statsVisible} />
-            <Stat valor={100} rotulo="Pontos de Wilt num jogo" start={statsVisible} />
+          <div className="relative mx-auto w-full max-w-[320px] sm:max-w-[460px]">
+            {/* refletor do ginásio sobre a bola */}
+            <div
+              className="pointer-events-none absolute -inset-x-16 -top-24 bottom-10 -z-10 rounded-full opacity-80 blur-3xl"
+              style={{ background: 'radial-gradient(closest-side, rgb(255 190 130 / 0.16), transparent)' }}
+              aria-hidden="true"
+            />
+            {webgl ? (
+              <Suspense fallback={<Bola2D />}>
+                <Bola3D />
+              </Suspense>
+            ) : (
+              <Bola2D />
+            )}
           </div>
         </div>
       </section>
@@ -127,196 +110,177 @@ export default function Home() {
       <TimeDoCoracao />
 
       {/* ───────────── JOGOS DE HOJE ───────────── */}
-      <section className="container-page pt-24">
-        <Reveal className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="eyebrow">Hoje na NBA</span>
-            <h2 className="font-display-tight mt-3 text-2xl font-extrabold text-white sm:text-3xl">Jogos em destaque</h2>
-          </div>
-          <Link to="/jogos" className="group inline-flex items-center gap-2 text-sm font-bold text-ember-400 hover:text-ember-300">
-            Todos os jogos <IconArrowRight size={16} className="transition group-hover:translate-x-1" />
+      <section className="container-page pt-20">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 className="font-display-tight text-4xl font-extrabold text-white">Jogos de hoje</h2>
+          <Link to="/jogos" className="group inline-flex items-center gap-2 text-sm font-semibold text-ember-300 hover:text-ember-200">
+            Agenda completa <IconArrowRight size={16} className="transition group-hover:translate-x-1" />
           </Link>
-        </Reveal>
+        </div>
 
-        <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {loading && [0, 1, 2].map((i) => <GameCardSkeleton key={i} />)}
           {!loading && destaque.map((g) => <GameCard key={g.id} game={g} />)}
         </div>
 
         {!loading && (error || destaque.length === 0) && (
-          <Reveal>
-            <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
-              <span className="grid h-12 w-12 place-items-center rounded-2xl border border-white/10 bg-white/[0.04] text-ember-400">
-                <IconLive size={24} />
-              </span>
-              <p className="font-display text-xl font-bold uppercase tracking-wide text-white">
-                {error ? 'Placares indisponíveis no momento' : 'Sem jogos agendados para hoje'}
-              </p>
-              <p className="max-w-md text-sm text-slate-400">
-                {error
-                  ? 'Não conseguimos falar com a API agora. Você ainda pode explorar o resto do site.'
-                  : 'Navegue entre os dias na página de jogos.'}
-              </p>
-              <Link to="/jogos" className="btn-ghost mt-2">
-                Abrir agenda
-              </Link>
-            </div>
-          </Reveal>
+          <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
+            <IconLive size={28} className="text-ember-400" />
+            <p className="font-display text-2xl font-bold uppercase text-white">{error ? 'Placar fora do ar' : 'Hoje não tem jogo'}</p>
+            <p className="max-w-md text-sm text-slate-400">
+              {error ? 'A ESPN não respondeu agora. Tente de novo em instantes.' : 'Veja os resultados de ontem ou a agenda dos próximos dias.'}
+            </p>
+            <Link to="/jogos" className="btn-ghost mt-2">
+              Abrir agenda
+            </Link>
+          </div>
         )}
       </section>
 
-      {/* ───────────── ÚLTIMAS NOTÍCIAS ───────────── */}
-      {(carregandoNoticias || (noticias && noticias.length > 0)) && (
-        <section className="container-page pt-24">
-          <Reveal className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="eyebrow">Portal de notícias</span>
-              <h2 className="font-display-tight mt-3 text-2xl font-extrabold text-white sm:text-3xl">Últimas notícias</h2>
-            </div>
-            <Link to="/noticias" className="group inline-flex items-center gap-2 text-sm font-bold text-ember-400 hover:text-ember-300">
-              Ver todas <IconArrowRight size={16} className="transition group-hover:translate-x-1" />
-            </Link>
-          </Reveal>
-          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {carregandoNoticias && [0, 1, 2].map((i) => <NoticiaSkeleton key={i} />)}
-            {noticias?.slice(0, 3).map((n) => (
-              <NoticiaCard key={n.link} n={n} />
+      {/* ───────────── CENTRAL DO JOGO (explica o recurso novo) ───────────── */}
+      <section className="container-page pt-20">
+        <div className="card court-bg grid gap-8 overflow-hidden p-7 sm:p-10 lg:grid-cols-[1fr_1.2fr] lg:items-center">
+          <div>
+            <h2 className="font-display-tight text-4xl font-extrabold text-white">Cada jogo, por dentro</h2>
+            <p className="mt-4 max-w-md text-slate-300">
+              Toque em qualquer partida para abrir a central do jogo: quantos pontos cada jogador fez, de onde arremessou, como o
+              placar mudou e os melhores momentos em vídeo.
+            </p>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {[
+              { i: IconUsers, t: 'Estatísticas por jogador', d: 'Pontos, rebotes, assistências, aproveitamento e +/-.' },
+              { i: IconTarget, t: 'Mapa de arremessos', d: 'Cada cesta e cada erro na quadra, por jogador e quarto.' },
+              { i: IconChart, t: 'Fluxo do jogo', d: 'Vantagem no placar minuto a minuto, viradas e sequências.' },
+              { i: IconLive, t: 'Lance a lance', d: 'Tudo o que aconteceu, com busca por jogador.' },
+            ].map(({ i: I, t, d }) => (
+              <li key={t} className="rounded-2xl border border-white/[0.07] bg-court-950/50 p-4">
+                <I size={22} className="text-ember-400" />
+                <p className="mt-3 font-semibold text-white">{t}</p>
+                <p className="mt-1 text-sm text-slate-400">{d}</p>
+              </li>
             ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ───────────── NOTÍCIAS ───────────── */}
+      {(carregandoNoticias || manchete) && (
+        <section className="container-page pt-20">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className="font-display-tight text-4xl font-extrabold text-white">Últimas notícias</h2>
+            <Link to="/noticias" className="group inline-flex items-center gap-2 text-sm font-semibold text-ember-300 hover:text-ember-200">
+              Todas as notícias <IconArrowRight size={16} className="transition group-hover:translate-x-1" />
+            </Link>
+          </div>
+          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            {carregandoNoticias && !manchete ? (
+              <>
+                <NoticiaSkeleton />
+                <div className="space-y-3">
+                  {[0, 1, 2, 3].map((i) => (
+                    <NoticiaSkeleton key={i} lista />
+                  ))}
+                </div>
+              </>
+            ) : (
+              manchete && (
+                <>
+                  <NoticiaCard
+                    n={manchete}
+                    variante="destaque"
+                    salva={estaSalva(manchete.link)}
+                    lida={lidas.has(manchete.link)}
+                    onSalvar={() => alternar(manchete)}
+                    onAbrir={() => marcarLida(manchete.link)}
+                  />
+                  <div className="flex flex-col divide-y divide-white/[0.06]">
+                    {outras.map((n) => (
+                      <NoticiaCard
+                        key={n.link}
+                        n={n}
+                        variante="lista"
+                        salva={estaSalva(n.link)}
+                        lida={lidas.has(n.link)}
+                        onSalvar={() => alternar(n)}
+                        onAbrir={() => marcarLida(n.link)}
+                      />
+                    ))}
+                  </div>
+                </>
+              )
+            )}
           </div>
         </section>
       )}
 
-      {/* ───────────── ATALHOS ───────────── */}
-      <section className="container-page pt-28">
-        <Reveal>
-          <span className="eyebrow">Explore</span>
-          <h2 className="font-display-tight mt-3 text-2xl font-extrabold text-white sm:text-3xl">Tudo sobre a liga</h2>
-        </Reveal>
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {atalhos.map(({ to, titulo, texto, tags, icon: Icon }, i) => {
-            const primeiro = i === 0
-            const ultimo = i === atalhos.length - 1
-            const destaque = primeiro || ultimo
-            return (
-              <Reveal key={to} delay={i * 70} className={primeiro ? 'sm:col-span-2' : ultimo ? 'sm:col-span-2 lg:col-span-3' : ''}>
-                <Link
-                  to={to}
-                  className={`explore-card group relative flex h-full flex-col overflow-hidden rounded-3xl border border-white/[0.08] p-7 transition duration-300 hover:-translate-y-1.5 hover:border-ember-500/50 sm:p-8 ${
-                    destaque ? 'min-h-[260px] sm:flex-row sm:items-end sm:gap-10' : 'min-h-[260px]'
-                  }`}
-                >
-                  {/* número e marca d'água de quadra */}
-                  <span className="pointer-events-none absolute right-6 top-4 font-display text-6xl font-extrabold leading-none text-white/[0.05] transition group-hover:text-ember-500/20 sm:text-7xl">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  <svg
-                    className="pointer-events-none absolute -bottom-16 -right-16 h-56 w-56 text-white/[0.04] transition duration-500 group-hover:rotate-12 group-hover:text-ember-500/15"
-                    viewBox="0 0 100 100"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                    aria-hidden="true"
-                  >
-                    <circle cx="50" cy="50" r="46" />
-                    <path d="M50 4v92M4 50h92M16 16c14 10 20 22 20 34s-6 24-20 34M84 16c-14 10-20 22-20 34s6 24 20 34" />
-                  </svg>
-
-                  <div className="relative flex flex-col sm:flex-grow">
-                    <span className="grid h-14 w-14 place-items-center rounded-2xl border border-ember-500/30 bg-gradient-to-br from-ember-500/25 to-ember-700/5 text-ember-300 shadow-[0_8px_30px_-8px_rgb(255_122_26/0.55)] transition duration-300 group-hover:scale-110 group-hover:-rotate-3">
-                      <Icon size={26} />
-                    </span>
-                    <h3 className="font-display mt-6 text-2xl font-extrabold uppercase tracking-wide text-white sm:text-3xl">{titulo}</h3>
-                    <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-400">{texto}</p>
-                  </div>
-
-                  <div className="relative mt-6 flex flex-wrap items-center justify-between gap-4 sm:mt-auto">
-                    <ul className="flex flex-wrap gap-2">
-                      {tags.map((t) => (
-                        <li key={t} className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[0.68rem] font-semibold uppercase tracking-wider text-slate-300">
-                          {t}
-                        </li>
-                      ))}
-                    </ul>
-                    <span className="grid h-11 w-11 flex-none place-items-center rounded-full border border-white/15 text-white transition duration-300 group-hover:border-transparent group-hover:bg-gradient-to-b group-hover:from-ember-400 group-hover:to-ember-600 group-hover:text-court-950">
-                      <IconArrowRight size={18} className="transition group-hover:translate-x-0.5" />
-                    </span>
-                  </div>
-                </Link>
-              </Reveal>
-            )
-          })}
+      {/* ───────────── EXPLORE ───────────── */}
+      <section className="container-page pt-24">
+        <h2 className="font-display-tight text-4xl font-extrabold text-white">Explore o site</h2>
+        <div className="mt-6 grid gap-px overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.07] sm:grid-cols-2 lg:grid-cols-3">
+          {atalhos.map(({ to, titulo, texto, icon: Icon }) => (
+            <Link key={to} to={to} className="group flex flex-col bg-court-850 p-6 transition hover:bg-court-800 sm:p-7">
+              <Icon size={26} className="text-ember-400" />
+              <h3 className="font-display mt-5 flex items-center gap-2 text-2xl font-bold uppercase text-white">
+                {titulo}
+                <IconArrowRight size={18} className="text-slate-500 transition group-hover:translate-x-1 group-hover:text-ember-300" />
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-400">{texto}</p>
+            </Link>
+          ))}
         </div>
       </section>
 
       {/* ───────────── LENDAS ───────────── */}
-      <section className="container-page pt-28">
-        <Reveal className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="eyebrow">Hall da fama</span>
-            <h2 className="font-display-tight mt-3 text-2xl font-extrabold text-white sm:text-3xl">Lendas do jogo</h2>
-          </div>
-          <Link to="/jogadores" className="group inline-flex items-center gap-2 text-sm font-bold text-ember-400 hover:text-ember-300">
-            Ver todos <IconArrowRight size={16} className="transition group-hover:translate-x-1" />
+      <section className="container-page pt-24">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 className="font-display-tight text-4xl font-extrabold text-white">Lendas do jogo</h2>
+          <Link to="/jogadores" className="group inline-flex items-center gap-2 text-sm font-semibold text-ember-300 hover:text-ember-200">
+            Ver todas <IconArrowRight size={16} className="transition group-hover:translate-x-1" />
           </Link>
-        </Reveal>
-
-        <div className="-mx-5 mt-8 flex snap-x gap-5 overflow-x-auto px-5 pb-4 sm:-mx-8 sm:px-8">
+        </div>
+        <div className="-mx-5 mt-6 flex snap-x gap-4 overflow-x-auto px-5 pb-4 sm:-mx-8 sm:px-8">
           {listaJogadores.map((j) => (
             <Link
               key={j.id}
-              to="/jogadores"
-              className="group relative aspect-[3/4] w-[240px] flex-none snap-start overflow-hidden rounded-2xl border border-white/[0.08] sm:w-[270px]"
+              to={`/jogadores?abrir=${j.id}`}
+              className="group relative aspect-[3/4] w-[230px] flex-none snap-start overflow-hidden rounded-2xl border border-white/[0.08] sm:w-[260px]"
             >
-              <img
-                src={j.imagem}
-                alt={j.nome}
-                loading="lazy"
-                style={{ objectPosition: j.foco }}
-                className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-court-950 via-court-950/30 to-transparent" />
-              <span className="absolute right-4 top-3 font-display text-5xl font-extrabold text-white/20">{j.camisa}</span>
+              <img src={j.imagem} alt={j.nome} loading="lazy" style={{ objectPosition: j.foco }} className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+              <div className="absolute inset-0 bg-gradient-to-t from-court-950 via-court-950/20 to-transparent" />
+              <span className="font-display absolute right-4 top-2 text-5xl font-extrabold text-white/25">{j.camisa}</span>
               <div className="absolute inset-x-0 bottom-0 p-5">
-                <p className="text-[0.7rem] font-bold uppercase tracking-[0.18em] text-ember-400">{j.posicao}</p>
-                <p className="font-display-tight mt-1 text-2xl font-extrabold text-white">{j.nome}</p>
+                <p className="text-sm text-maple-300">
+                  {j.posicao} · {j.titulos} {j.titulos === 1 ? 'título' : 'títulos'}
+                </p>
+                <p className="font-display-tight mt-1 text-3xl font-extrabold text-white">{j.nome}</p>
               </div>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* ───────────── PÓDIO DE TÍTULOS ───────────── */}
-      <section className="container-page pt-24">
+      {/* ───────────── TÍTULOS ───────────── */}
+      <section className="container-page pt-20">
         <Reveal>
-          <div className="card relative overflow-hidden p-8 sm:p-12">
-            <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-gold-400/10 blur-[80px]" />
-            <div className="relative grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
-              <div>
-                <span className="eyebrow !text-gold-400 before:!bg-gold-400">Troféu Larry O'Brien</span>
-                <h2 className="font-display-tight mt-4 text-2xl font-extrabold text-white sm:text-4xl">
-                  As dinastias que <span className="text-gradient-gold">escreveram</span> a história
-                </h2>
-                <p className="mt-5 max-w-md text-slate-400">
-                  Celtics e Lakers dominam o ranking de campeões. Veja todos os anos de conquista de cada franquia.
-                </p>
-                <Link to="/titulos" className="btn-primary mt-8">
-                  Ver ranking completo <IconArrowRight size={18} />
-                </Link>
-              </div>
-              <ul className="space-y-3">
-                {top3.map((t, i) => (
-                  <li
-                    key={t.sigla}
-                    className="flex items-center gap-5 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4 pr-6"
-                  >
-                    <span className="font-display w-8 text-center text-3xl font-extrabold text-slate-600">{i + 1}</span>
-                    <TeamLogo src={t.logo} alt="" size={48} fallback={t.sigla} />
-                    <span className="flex-grow font-display text-xl font-bold uppercase tracking-wide text-white">{t.time}</span>
-                    <span className="font-display-tight text-3xl font-extrabold text-gradient-gold">{t.quantidade}</span>
-                  </li>
-                ))}
-              </ul>
+          <div className="card grid items-center gap-10 p-8 sm:p-12 lg:grid-cols-[1fr_1.1fr]">
+            <div>
+              <h2 className="font-display-tight text-4xl font-extrabold text-white sm:text-5xl">As dinastias da liga</h2>
+              <p className="mt-4 max-w-md text-slate-400">Celtics e Lakers dividem o topo. Veja os anos de cada conquista das franquias campeãs.</p>
+              <Link to="/titulos" className="btn-ghost mt-8">
+                Ranking completo <IconArrowRight size={18} />
+              </Link>
             </div>
+            <ol className="space-y-3">
+              {top3.map((t, i) => (
+                <li key={t.sigla} className="flex items-center gap-5 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 pr-6">
+                  <span className="font-display w-6 text-center text-2xl font-bold text-slate-500">{i + 1}</span>
+                  <TeamLogo src={t.logo} alt="" size={44} fallback={t.sigla} />
+                  <span className="flex-grow font-display text-xl font-bold uppercase text-white">{t.time}</span>
+                  <span className="font-display text-4xl font-extrabold text-gold-400">{t.quantidade}</span>
+                </li>
+              ))}
+            </ol>
           </div>
         </Reveal>
       </section>
