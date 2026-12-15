@@ -18,6 +18,7 @@ const colunas = [
     links: [
       { to: '/jogadores', label: 'Lendas do jogo' },
       { to: '/titulos', label: 'Maiores campeões' },
+      { to: '/arremesso', label: 'Desafio de arremessos' },
     ],
   },
 ]

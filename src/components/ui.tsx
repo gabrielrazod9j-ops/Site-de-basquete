@@ -43,8 +43,8 @@ export function PageHeader({
       <div className="container-page relative flex flex-col gap-8 pb-12 pt-16 md:flex-row md:items-end md:justify-between md:pb-14 md:pt-20">
         <div className="max-w-2xl animate-fade-up">
           <span className="eyebrow">{eyebrow}</span>
-          <h1 className="font-display-tight mt-4 text-3xl font-extrabold text-white sm:text-4xl lg:text-5xl">
-            {title} {highlight && <span className="text-gradient-ember">{highlight}</span>}
+          <h1 className="font-display-tight mt-3 text-4xl font-extrabold text-white sm:text-5xl lg:text-6xl">
+            {title} {highlight}
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-400">{description}</p>
         </div>

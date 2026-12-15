@@ -325,3 +325,60 @@ export const IconCornerDownLeft = (p: IconProps) => (
     <path d="m9 9.500-4.500 4 4.500 4" />
   </Base>
 )
+
+/* ---------- ícones adicionados na v2 ---------- */
+export const IconChart = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M3.5 20.5h17" />
+    <path d="M4 16l4.5-5 3.5 3 7-8" />
+    <path d="M15 6h4v4" />
+  </Base>
+)
+export const IconList = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M9 6h11M9 12h11M9 18h11" />
+    <circle cx="4.5" cy="6" r="1" />
+    <circle cx="4.5" cy="12" r="1" />
+    <circle cx="4.5" cy="18" r="1" />
+  </Base>
+)
+export const IconGrid = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+    <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+    <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+    <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+  </Base>
+)
+export const IconBookmark = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M6.5 3.5h11v17l-5.5-4-5.5 4z" />
+  </Base>
+)
+export const IconShare = (p: IconProps) => (
+  <Base {...p}>
+    <circle cx="18" cy="5.5" r="2.5" />
+    <circle cx="6" cy="12" r="2.5" />
+    <circle cx="18" cy="18.5" r="2.5" />
+    <path d="M8.2 10.8l7.6-4M8.2 13.2l7.6 4" />
+  </Base>
+)
+export const IconCourt = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="3" y="3.5" width="18" height="17" rx="1.5" />
+    <path d="M9 3.5v6h6v-6" />
+    <path d="M5.5 3.5v5a6.5 6.5 0 0 0 13 0v-5" />
+  </Base>
+)
+export const IconHoop = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="5" y="3" width="14" height="9" rx="1.2" />
+    <path d="M9.5 9h5" />
+    <path d="M8 12l1.5 8M16 12l-1.5 8M10.5 12l.5 8M13.5 12l-.5 8" />
+  </Base>
+)
+export const IconCheck = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </Base>
+)

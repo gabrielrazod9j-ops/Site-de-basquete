@@ -5,6 +5,7 @@ import Logo from './Logo'
 import {
   IconClose,
   IconHome,
+  IconHoop,
   IconLive,
   IconMenu,
   IconNews,
@@ -30,6 +31,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/times', label: 'Times', icon: IconShield },
   { to: '/jogadores', label: 'Lendas', icon: IconUsers },
   { to: '/titulos', label: 'Títulos', icon: IconTrophy },
+  { to: '/arremesso', label: 'Desafio 3D', icon: IconHoop },
 ]
 
 export default function Cabecalho() {
@@ -85,13 +87,13 @@ export default function Cabecalho() {
         <Logo onClick={() => setOpen(false)} />
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Principal">
-          {NAV_ITEMS.map(({ to, label }) => (
+          {NAV_ITEMS.filter((i) => i.to !== '/').map(({ to, label }) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/'}
               className={({ isActive }) =>
-                `relative rounded-lg px-3.5 py-2 text-[0.82rem] font-semibold uppercase tracking-[0.12em] transition-colors ${
+                `relative rounded-lg px-3 py-2 text-[0.9rem] font-medium transition-colors ${
                   isActive ? 'text-white' : 'text-slate-400 hover:text-white'
                 }`
               }
@@ -100,7 +102,7 @@ export default function Cabecalho() {
                 <>
                   {label}
                   <span
-                    className={`absolute inset-x-3.5 -bottom-0.5 h-0.5 origin-left rounded-full bg-gradient-to-r from-ember-400 to-ember-600 transition-transform duration-300 ${
+                    className={`absolute inset-x-3 -bottom-0.5 h-0.5 origin-left rounded-full bg-ember-500 transition-transform duration-300 ${
                       isActive ? 'scale-x-100' : 'scale-x-0'
                     }`}
                   />

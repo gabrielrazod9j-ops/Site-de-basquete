@@ -20,13 +20,15 @@ export default function App() {
       '/times': 'Times',
       '/jogadores': 'Lendas',
       '/titulos': 'Títulos',
+      '/arremesso': 'Desafio de arremessos',
     }
+    if (pathname.startsWith('/jogo/')) return // a página do jogo define o próprio título
     document.title = `NBARazo · ${nomes[pathname] ?? 'Página não encontrada'}`
   }, [pathname])
 
   return (
     <FavoritoProvider>
-      <div className="flex min-h-screen flex-col bg-court-900 font-sans text-slate-100">
+      <div className="flex min-h-screen flex-col font-sans text-slate-100">
         <ProgressoRolagem />
         <ScoreTicker />
         <Cabecalho />
